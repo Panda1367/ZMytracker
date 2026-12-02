@@ -11,6 +11,8 @@ class Tracker extends Model
     protected $fillable = [
         'name',
         'description',
+        'cover_path',
+        'review',
         'type',
         'template_key',
         'icon',
