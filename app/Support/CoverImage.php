@@ -15,33 +15,42 @@ class CoverImage
 {
     public const RULES = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'];
 
-    public static function save(Model $record, array $data): void
+    /**
+     * @template T of Model
+     *
+     * @param  T  $record
+     * @param  Closure(T): array  $attributes
+     * @return T
+     */
+    public static function save(Model $record, Closure $attributes): Model
     {
-        $image = $data['cover'] ?? null;
-        unset($data['cover']);
-
         $uploaded = null;
 
-        if ($image !== null) {
-            $uploaded = $image->store('covers', 'local');
-
-            if ($uploaded === false) {
-                throw ValidationException::withMessages(['cover' => 'No se pudo guardar la portada.']);
-            }
-
-            $data['cover_path'] = $uploaded;
-        }
-
         try {
-            $previous = $record->getConnection()->transaction(function () use ($record, $data) {
+            [$saved, $previous] = $record->getConnection()->transaction(function () use ($record, $attributes, &$uploaded) {
                 $locked = $record->exists ? $record->newQuery()->lockForUpdate()->findOrFail($record->getKey()) : $record;
                 $previous = $locked->cover_path;
+                $data = $attributes($locked);
+                $image = $data['cover'] ?? null;
+                unset($data['cover']);
+
+                if ($image !== null) {
+                    $path = $image->store('covers', 'local');
+                    if ($path === false) {
+                        throw ValidationException::withMessages(['cover' => 'No se pudo guardar la portada.']);
+                    }
+
+                    $data['cover_path'] = $uploaded = $path;
+                }
+
                 $locked->fill($data)->save();
 
-                return $previous;
+                return [$locked, $previous];
             });
         } catch (Throwable $error) {
-            self::delete($uploaded);
+            if ($uploaded !== null) {
+                Storage::disk('local')->delete($uploaded);
+            }
 
             throw $error;
         }
@@ -49,6 +58,8 @@ class CoverImage
         if ($uploaded !== null && $previous !== $uploaded) {
             self::delete($previous);
         }
+
+        return $saved;
     }
 
     public static function remove(Model $record, ?Closure $relatedCovers = null): void

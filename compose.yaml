@@ -1,0 +1,55 @@
+name: zmytrack
+
+services:
+  app:
+    build:
+      context: .
+      target: app
+    environment:
+      APP_NAME: ZMyTrack
+      APP_ENV: local
+      APP_KEY: ${APP_KEY:?Define APP_KEY en .env}
+      APP_DEBUG: ${DOCKER_APP_DEBUG:-false}
+      APP_URL: http://127.0.0.1:${DOCKER_HTTP_PORT:-8080}
+      SESSION_DRIVER: file
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: ${DOCKER_DB_DATABASE:-zmytrack}
+      DB_USERNAME: ${DOCKER_DB_USERNAME:-zmytrack}
+      DB_PASSWORD: ${DOCKER_DB_PASSWORD:?Define DOCKER_DB_PASSWORD en .env}
+    volumes:
+      - storage:/var/www/html/storage
+    depends_on:
+      db:
+        condition: service_healthy
+
+  nginx:
+    build:
+      context: .
+      target: nginx
+    ports:
+      - "127.0.0.1:${DOCKER_HTTP_PORT:-8080}:80"
+    depends_on:
+      app:
+        condition: service_started
+
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_DATABASE: ${DOCKER_DB_DATABASE:-zmytrack}
+      MARIADB_USER: ${DOCKER_DB_USERNAME:-zmytrack}
+      MARIADB_PASSWORD: ${DOCKER_DB_PASSWORD:?Define DOCKER_DB_PASSWORD en .env}
+      MARIADB_ROOT_PASSWORD: ${DOCKER_DB_ROOT_PASSWORD:?Define DOCKER_DB_ROOT_PASSWORD en .env}
+    volumes:
+      - mariadb:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+
+volumes:
+  mariadb:
+  storage:

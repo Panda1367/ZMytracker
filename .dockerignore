@@ -1,0 +1,16 @@
+.git
+.env*
+auth.json
+node_modules
+vendor
+storage
+bootstrap/cache/*.php
+database/*.sqlite*
+**/*.sql
+**/*.sql.gz
+public/hot
+public/storage
+public/build
+.phpunit.cache
+.phpunit.result.cache
+.vscode
