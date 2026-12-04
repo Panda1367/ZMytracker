@@ -1,3 +1,37 @@
+# ZMyTrack
+
+ZMyTrack es una aplicación Laravel para organizar listas y registrar elementos. Puedes ejecutarla en tu computadora con Docker Compose, que inicia PHP, Nginx y MariaDB juntos.
+
+## Ejecutar con Docker en Windows
+
+1. Abre Docker Desktop, descarga o clona este repositorio y abre PowerShell en la carpeta que contiene `compose.yaml`.
+2. Crea tu archivo de configuración local a partir de la plantilla. Este paso se hace una vez por instalación.
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+3. Genera una clave para Laravel con PowerShell.
+
+   ```powershell
+   $appKeyBytes = New-Object byte[] 32
+   [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($appKeyBytes)
+   'base64:' + [Convert]::ToBase64String($appKeyBytes)
+   ```
+
+   Abre `.env`, pega el resultado en `APP_KEY=` y define contraseñas para `DOCKER_DB_PASSWORD` y `DOCKER_DB_ROOT_PASSWORD`. Usa valores propios y guarda `.env` solo en tu computadora.
+
+4. Inicia los contenedores y crea las tablas de la base de datos.
+
+   ```powershell
+   docker compose up --build --wait
+   docker compose exec app php artisan migrate
+   ```
+
+5. Abre [http://127.0.0.1:8080](http://127.0.0.1:8080). Para probar el guardado, crea un tracker, agrega una entrada y recarga la página.
+
+Puedes detener la aplicación con `docker compose stop` y volver a iniciarla con `docker compose start`. MariaDB guarda los datos en un volumen local de Docker.
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">
